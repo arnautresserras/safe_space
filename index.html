@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Racó</title>
+<meta name="theme-color" content="#b3d8f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Racó">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="claude:search" content="A gentle evening wind-down app prototype in Catalan, painted in soft pastel picture-book colours. You write down a worry and tuck it into a jar for tomorrow, pack a cute bento box by dragging little foods and toys into compartments with washi-tape labels, then breathe along with a moon that grows and shrinks over a night landscape while soft music swells and fades. Similar to a bedtime routine app or a cosy organising game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE hushed and tender, a bedtime toy, not a wellness product
+   IDEA a painted picture-book evening and a lacquered bento box on a gingham cloth
+   PICTURE each step is a painted scene; the bento box is the playable centrepiece
+   COLOUR dusk sky blue to peach, sage hills, cream, washi pastels; indigo night for sleep
+   TYPE Zen Maru Gothic for everything spoken, Klee One for handwritten labels and notes
+   LAYOUT one phone-width column: title at top, scene or toy in the middle, one action at the bottom */
+:root{color-scheme:light;--ink:#4a3f45;--soft:#76666d;--cream:#fffaf2;--btn:#f6b8a9;--line:#eedcd2;--night:#ece7fb}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(#7aa2e0,#c9b6e3 45%,#f4c6a8 60%,#8fbf6a 75%,#7fb35c);color:var(--ink);font:16px/1.5 'Zen Maru Gothic',system-ui,sans-serif;overflow:hidden;transition:background 1.2s;-webkit-tap-highlight-color:transparent}
+body.night{background:linear-gradient(#22223f,#3a2f5c 40%,#2f3f6a 60%,#2f5559)}
+h1,h2,p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #8fc2e0;outline-offset:3px}
+</style>
+</head>
+<body>
+<style>
+#app{position:relative;height:100%;max-width:520px;margin:0 auto;overflow:hidden}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;padding:calc(68px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
+.screen.on{opacity:1;visibility:visible;transition:opacity .8s}
+.scene{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.screen>:not(.scene){position:relative;z-index:1}
+.photo{object-fit:cover;object-position:center bottom}
+h1{font-size:clamp(40px,11vw,52px);line-height:1.05;letter-spacing:-.02em;font-weight:700}
+h2{font-size:30px;line-height:1.1;letter-spacing:-.01em;font-weight:700}
+.lede{font-size:17px;color:var(--soft);max-width:32ch;margin-top:8px}
+.grow{flex:1}
+.foot{display:flex;flex-direction:column;align-items:center;gap:4px}
+.btn{width:100%;max-width:360px;font-weight:700;font-size:18px;border:0;border-radius:999px;background:var(--btn);padding:16px 28px;min-height:58px;cursor:pointer;box-shadow:0 4px 0 #e0998a;transition:transform .12s,box-shadow .12s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #e0998a}
+.link{background:none;border:0;font-weight:700;padding:10px 12px;min-height:44px;cursor:pointer;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:#efab9c}
+.pill{background:rgba(255,250,242,.85);border-radius:999px;padding:6px 14px;font-size:14px}
+#steps{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;gap:6px;justify-content:center;transition:opacity .5s}
+#steps.hide{opacity:0;pointer-events:none}
+#steps button{border:0;border-radius:999px;padding:8px 13px;min-height:44px;font-size:14px;background:rgba(255,250,242,.55);cursor:pointer;white-space:nowrap}
+#steps button.on{background:var(--cream);font-weight:700;box-shadow:0 2px 0 rgba(74,63,69,.12)}
+body.night #steps button{background:rgba(255,255,255,.07);color:#cfc8ea}
+body.night #steps button.on{background:rgba(255,255,255,.18);color:#fff}
+.motes circle{animation:drift 9s ease-in-out infinite alternate}
+.motes circle:nth-child(2n){animation-duration:12s;animation-delay:-4s}
+.motes circle:nth-child(3n){animation-duration:15s;animation-delay:-7s}
+@keyframes drift{to{transform:translate(14px,-40px);opacity:.2}}
+</style>
+
+<!-- shared drawings: foods, toys, the hedgehog, a cloud -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="cloud" viewBox="0 0 200 100"><g fill="#efd8e2"><circle cx="52" cy="68" r="30"/><circle cx="88" cy="56" r="38"/><circle cx="128" cy="60" r="32"/><circle cx="158" cy="74" r="22"/><rect x="40" y="66" width="130" height="30" rx="15"/></g><g fill="#fffaf5"><circle cx="52" cy="62" r="30"/><circle cx="88" cy="48" r="38"/><circle cx="128" cy="54" r="32"/><circle cx="158" cy="68" r="22"/><rect x="40" y="60" width="130" height="28" rx="14"/></g></symbol>
+  <symbol id="pip" viewBox="0 0 64 50"><ellipse cx="32" cy="46" rx="24" ry="3" fill="#000" opacity=".1"/><path d="M6 42C3 24 15 9 31 9c15 0 26 11 25 25l-2 8Z" fill="#a67d64"/><g stroke="#86604b" stroke-width="2" stroke-linecap="round"><path d="M14 22l-5-4M20 15l-3-6M29 12l0-7M38 13l3-6M17 31l-7-2M24 23l-4-5M33 20l1-6"/></g><ellipse cx="46" cy="34" rx="13" ry="11" fill="#f6e2cd"/><path d="M45 31q3 2 6 0" stroke="#4a3f45" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="58" cy="35" r="2.6" fill="#ef98a5"/><circle cx="47" cy="38" r="2.6" fill="#f7b9c2"/><ellipse cx="22" cy="44" rx="5" ry="3" fill="#86604b"/><ellipse cx="44" cy="45" rx="5" ry="3" fill="#86604b"/><path d="M30 9c2-7 9-8 12-6-2 5-7 7-12 6Z" fill="#8cc58f"/><path d="M31 8l9-4" stroke="#6aa874" stroke-width="1.2"/></symbol>
+  <symbol id="star" viewBox="0 0 20 20"><path d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8 4.8 17.6l1-5.8L1.5 7.7l5.9-.8Z" fill="#f7c35f" stroke="#d99a2b" stroke-width="1"/></symbol>
+  <!-- rice & egg -->
+  <symbol id="k-onigiri" viewBox="0 0 48 48"><path d="M24 5c4 0 19 25 19 30 0 6-7 8-19 8S5 41 5 35C5 30 20 5 24 5Z" fill="#fffdf7" stroke="#e6d8c6" stroke-width="1.5"/><rect x="14" y="30" width="20" height="13" rx="2" fill="#3e4c41"/><circle cx="19.5" cy="22" r="1.5" fill="#4a3f45"/><circle cx="28.5" cy="22" r="1.5" fill="#4a3f45"/><path d="M22 25q2 2 4 0" stroke="#4a3f45" fill="none" stroke-width="1.4" stroke-linecap="round"/><circle cx="16" cy="25" r="2" fill="#f7b9c2"/><circle cx="32" cy="25" r="2" fill="#f7b9c2"/></symbol>
+  <symbol id="k-maki" viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#2f4035"/><circle cx="24" cy="24" r="14" fill="#fffdf7"/><circle cx="24" cy="24" r="6" fill="#f6a38f"/><circle cx="22" cy="22" r="2" fill="#ffd0c2"/><circle cx="29" cy="27" r="2.2" fill="#9fd29b"/></symbol>
+  <symbol id="k-tamago" viewBox="0 0 48 48"><rect x="6" y="13" width="36" height="24" rx="8" fill="#ffd36e"/><rect x="6" y="13" width="36" height="7" rx="3.5" fill="#ffe39b"/><path d="M14 30c0-5 9-5 9 0s-6 4-6 1" stroke="#f0b443" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M28 28c0-4 8-4 8 0s-5 3-5 1" stroke="#f0b443" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+  <!-- fruit -->
+  <symbol id="k-strawberry" viewBox="0 0 48 48"><path d="M24 43C12 36 8 26 10 19c2-5 7-6 14-6s12 1 14 6c2 7-2 17-14 24Z" fill="#f2808f"/><path d="M12 18c3-3 8-4 12-4" stroke="#f7a9b3" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#ffe6a6"><circle cx="18" cy="23" r="1.2"/><circle cx="26" cy="21" r="1.2"/><circle cx="31" cy="26" r="1.2"/><circle cx="22" cy="29" r="1.2"/><circle cx="28" cy="33" r="1.2"/><circle cx="17" cy="31" r="1.2"/></g><path d="M24 15l-8-4 6 0-1-6 4 5 4-5-1 6 6 0Z" fill="#7cbf7a"/></symbol>
+  <symbol id="k-mandarin" viewBox="0 0 48 48"><circle cx="24" cy="27" r="16" fill="#ffad5c"/><circle cx="18" cy="21" r="5" fill="#ffc98f"/><circle cx="24" cy="11.5" r="2.2" fill="#8a6a50"/><path d="M25 11c4-5 11-5 13-3-3 4-9 5-13 3Z" fill="#7cbf7a"/></symbol>
+  <symbol id="k-grapes" viewBox="0 0 48 48"><path d="M24 9c1-3 3-4 5-4" stroke="#8a6a50" stroke-width="2" fill="none" stroke-linecap="round"/><g fill="#b39ce0"><circle cx="17" cy="16" r="6"/><circle cx="30" cy="16" r="6"/><circle cx="23.5" cy="24" r="6"/><circle cx="12" cy="25" r="5.5"/><circle cx="35" cy="25" r="5.5"/><circle cx="18" cy="32" r="6"/><circle cx="29" cy="32" r="6"/><circle cx="23.5" cy="39" r="5.5"/></g><g fill="#d6c8f2"><circle cx="15" cy="14" r="2"/><circle cx="21.5" cy="22" r="2"/><circle cx="27" cy="30" r="2"/></g></symbol>
+  <!-- sweets -->
+  <symbol id="k-mochi" viewBox="0 0 48 48"><path d="M7 33c0-12 8-20 17-20s17 8 17 20c0 5-6 7-17 7S7 38 7 33Z" fill="#f9c8d4"/><path d="M13 22c3-4 7-6 11-6" stroke="#fde3ea" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="19" cy="29" r="1.5" fill="#4a3f45"/><circle cx="29" cy="29" r="1.5" fill="#4a3f45"/><path d="M22 32q2 2 4 0" stroke="#4a3f45" fill="none" stroke-width="1.4" stroke-linecap="round"/><circle cx="15" cy="32" r="2.2" fill="#f49fb2"/><circle cx="33" cy="32" r="2.2" fill="#f49fb2"/></symbol>
+  <symbol id="k-cookie" viewBox="0 0 48 48"><g fill="#efc28f"><circle cx="24" cy="11" r="9"/><circle cx="36.4" cy="20" r="9"/><circle cx="31.6" cy="34.5" r="9"/><circle cx="16.4" cy="34.5" r="9"/><circle cx="11.6" cy="20" r="9"/><circle cx="24" cy="24" r="11"/></g><circle cx="24" cy="24" r="6" fill="#f7a9b9"/><circle cx="22" cy="22" r="2" fill="#fcd1da"/></symbol>
+  <symbol id="k-dango" viewBox="0 0 48 48"><path d="M24 4v42" stroke="#c9a27c" stroke-width="2.5" stroke-linecap="round"/><circle cx="24" cy="12" r="7.5" fill="#f7a9b9"/><circle cx="24" cy="25" r="7.5" fill="#fffaf2" stroke="#eadfd2" stroke-width="1.2"/><circle cx="24" cy="38" r="7.5" fill="#a9d8a2"/><circle cx="21" cy="10" r="2" fill="#fcd1da"/><circle cx="21" cy="36" r="2" fill="#cdeac8"/></symbol>
+  <!-- toys -->
+  <symbol id="k-block" viewBox="0 0 48 48"><path d="M24 6l17 8v20l-17 8-17-8V14Z" fill="#9fcbe8"/><path d="M24 6l17 8-17 8-17-8Z" fill="#c6e2f4"/><path d="M24 22l17-8v20l-17 8Z" fill="#86b8dc"/><path d="M12 31l3-9 3 9M13 28h4" stroke="#fffaf2" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="k-ball" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="#fffaf2" stroke="#eadfd2" stroke-width="1.2"/><path d="M8 19c10 4 22 4 32 0v10c-10 4-22 4-32 0Z" fill="#f6a38f"/><path d="M19 7.6c-3 10-3 22 0 32.8h10c3-10.8 3-22.8 0-32.8Z" fill="#9fcbe8" opacity=".85"/><circle cx="18" cy="16" r="3" fill="#fff"/></symbol>
+  <symbol id="k-duck" viewBox="0 0 48 48"><path d="M8 30c0-6 6-8 12-7 2-8 6-12 12-12 7 0 10 6 9 11-1 4-3 5-3 5 5 2 4 13-8 14H18C11 41 8 36 8 30Z" fill="#ffd96b"/><path d="M40 20l6 2-6 3Z" fill="#f6a38f"/><circle cx="34" cy="18" r="1.8" fill="#4a3f45"/><path d="M15 30c4 3 10 3 14-1" stroke="#f3c04b" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="32" cy="23" r="2" fill="#f7b9c2"/></symbol>
+  <!-- veggies -->
+  <symbol id="k-broccoli" viewBox="0 0 48 48"><path d="M20 26h8l2 16h-12Z" fill="#b8dca0"/><g fill="#6fb06e"><circle cx="16" cy="20" r="8"/><circle cx="32" cy="20" r="8"/><circle cx="24" cy="13" r="9"/><circle cx="24" cy="24" r="7"/></g><g fill="#8cc58a"><circle cx="21" cy="10" r="3"/><circle cx="13" cy="18" r="2.5"/><circle cx="30" cy="16" r="2.5"/></g></symbol>
+  <symbol id="k-tomato" viewBox="0 0 48 48"><circle cx="24" cy="27" r="15" fill="#f27d73"/><circle cx="18" cy="21" r="4.5" fill="#f9aaa1"/><path d="M24 13l-6-3 4 4-6 2 7 0 1 4 1-4 7 0-6-2 4-4Z" fill="#6fb06e"/></symbol>
+  <symbol id="k-edamame" viewBox="0 0 48 48"><path d="M6 30C8 16 22 10 38 12c5 1 5 5 2 7-8 4-12 13-24 15-6 1-10-1-10-4Z" fill="#8fc77f"/><g fill="#b4dda2"><circle cx="16" cy="25" r="5"/><circle cx="26" cy="20" r="5"/><circle cx="35" cy="16" r="4"/></g></symbol>
+</svg>
+
+<div id="app">
+  <nav id="steps" class="hide" aria-label="Passos">
+    <button data-go="park">Guarda-ho</button><button data-go="bento">El racó</button><button data-go="sleep">A dormir</button>
+  </nav>
+
+<!-- ============ HOME ============ -->
+<style>
+#s-home .foot{gap:10px}
+.hello{font-size:clamp(56px,17vw,80px);line-height:1;letter-spacing:-.03em;margin-top:8px}
+</style>
+<section id="s-home" class="screen on" aria-label="Inici">
+  <img class="scene photo" src="home.webp" alt="" aria-hidden="true">
+  <svg class="scene" viewBox="0 0 941 1672" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <g class="motes" fill="#fffbe9"><circle cx="690" cy="980" r="4"/><circle cx="560" cy="900" r="3"/><circle cx="820" cy="1060" r="3.5"/><circle cx="420" cy="1120" r="3"/><circle cx="740" cy="860" r="2.6"/><circle cx="300" cy="1010" r="3"/><circle cx="880" cy="1180" r="3.4"/></g>
+  </svg>
+  <h1 class="hello">Hola Marta</h1>
+  <div class="grow"></div>
+  <div class="foot">
+    <button class="btn" data-go="park">Comença</button>
+    <p class="pill" id="home-jar">Guarda-ho · prepara un bento · respira</p>
+  </div>
+</section>
+
+<!-- ============ PARK IT ============ -->
+<style>
+.paper{background:var(--cream);border-radius:18px;padding:12px 16px 6px;box-shadow:0 3px 0 var(--line),0 12px 26px rgba(120,90,100,.12);background-image:repeating-linear-gradient(transparent 0 31px,#f2e3dc 31px 32px);background-position:0 12px}
+.paper:focus-within{box-shadow:0 0 0 3px #bcdcef,0 12px 26px rgba(120,90,100,.12)}
+#worry{display:block;width:100%;height:130px;border:0;background:transparent;font:19px/32px 'Klee One',cursive;font-weight:600;color:var(--ink);resize:none;outline:none}
+#worry::placeholder{color:#b7a5a8}
+#s-park .lede{color:var(--ink)}
+.jarrow{display:flex;align-items:center;gap:16px;background:rgba(255,250,242,.88);border-radius:20px;padding:10px 16px}
+#jar{width:96px;height:120px;flex:none}
+#jarcount{font-size:16px}
+#jar-open{padding:6px 0;min-height:44px;font-size:15px}
+#nscrim{position:absolute;inset:0;z-index:55;background:rgba(74,63,69,.25);opacity:0;pointer-events:none;transition:opacity .3s}
+#nscrim.on{opacity:1;pointer-events:auto}
+#notes{position:absolute;left:0;right:0;bottom:0;z-index:60;max-height:75%;overflow:auto;background:var(--cream);border-radius:26px 26px 0 0;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(74,63,69,.18);transform:translateY(105%);transition:transform .35s cubic-bezier(.3,1,.4,1);display:flex;flex-direction:column;gap:12px}
+#notes.on{transform:none}
+#notes h3{margin:0;font-size:20px}
+#notelist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#notelist li{font:600 17px/1.4 'Klee One',cursive;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 2px 0 var(--line);overflow-wrap:anywhere}
+#notes .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#notes .mini{border:0;border-radius:999px;background:var(--btn);font-weight:700;padding:10px 18px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 #e0998a}
+#notes .mini.alt{background:#fbe7a1;box-shadow:0 3px 0 #e9cf74}
+.slip{position:fixed;z-index:40;width:64px;height:40px;background:#fffaf2;border-radius:4px;box-shadow:0 3px 8px rgba(74,63,69,.2);background-image:repeating-linear-gradient(transparent 0 9px,#f0d9d3 9px 10px);pointer-events:none}
+</style>
+<section id="s-park" class="screen" aria-label="Guarda-ho">
+  <img class="scene photo" src="dusk.webp" alt="" aria-hidden="true">
+  <div>
+    <h2>Tens alguna cosa al cap?</h2>
+    <p class="lede">Escriu-ho i guarda-ho al pot. T'esperarà fins demà, així aquesta nit no cal que ho carreguis tu.</p>
+  </div>
+  <label class="paper" for="worry"><textarea id="worry" maxlength="400"></textarea></label>
+  <div class="jarrow">
+    <svg id="jar" viewBox="0 0 120 150" aria-hidden="true">
+      <defs><clipPath id="jarclip"><path d="M24 40h72c6 0 10 6 10 14v72c0 10-6 16-16 16H30c-10 0-16-6-16-16V54c0-8 4-14 10-14Z"/></clipPath></defs>
+      <rect x="30" y="12" width="60" height="20" rx="6" fill="#dcb48d"/><rect x="30" y="12" width="60" height="6" rx="3" fill="#e9c8a5"/>
+      <rect x="34" y="30" width="52" height="10" rx="3" fill="#c9d8e6"/>
+      <path d="M24 40h72c6 0 10 6 10 14v72c0 10-6 16-16 16H30c-10 0-16-6-16-16V54c0-8 4-14 10-14Z" fill="rgba(235,245,252,.75)" stroke="#b9cbdb" stroke-width="2.5"/>
+      <g id="slips" clip-path="url(#jarclip)"></g>
+      <path d="M24 56v60" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+      <path d="M26 68l70 -4 2 22 -70 4Z" fill="#fbe7a1"/>
+      <text x="61" y="82" text-anchor="middle" font-family="Klee One,cursive" font-weight="600" font-size="14" fill="#4a3f45" transform="rotate(-3 61 78)">Demà</text>
+    </svg>
+    <div><p id="jarcount">El pot és buit</p><button class="link" id="jar-open" hidden>Mira què hi ha</button></div>
+  </div>
+  <div id="nscrim"></div>
+  <div id="notes" role="dialog" aria-modal="true" aria-labelledby="notes-h">
+    <h3 id="notes-h">Al pot de demà</h3>
+    <ul id="notelist"></ul>
+    <div class="row"><button class="mini alt" id="jar-empty">Buida el pot</button><button class="mini" id="jar-close">Tanca</button></div>
+  </div>
+  <div class="grow"></div>
+  <div class="foot">
+    <button class="btn" id="tuck">Guarda-ho</button>
+    <button class="link" data-go="bento" id="park-next">Res més per avui →</button>
+  </div>
+</section>
+
+<!-- ============ BENTO ============ -->
+<style>
+#s-bento{gap:12px}
+#s-bento .lede{margin-top:4px;font-size:16px}
+.boxwrap{position:relative}
+#box{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"a b" "a c" "d d";gap:8px;padding:10px;border-radius:24px;background:#f2a6b4;box-shadow:inset 0 -6px 0 #e18c9d,inset 0 3px 0 #f8c3cd,0 12px 22px rgba(130,70,85,.2)}
+.comp{position:relative;background:#fff7ee;border-radius:14px;padding:30px 6px 6px;min-height:104px;box-shadow:inset 0 3px 0 rgba(160,95,105,.14);transition:background .2s,box-shadow .2s}
+.comp:nth-child(1){grid-area:a}.comp:nth-child(2){grid-area:b}.comp:nth-child(3){grid-area:c}.comp:nth-child(4){grid-area:d;min-height:72px}
+.comp.over,.comp.target{background:#fff1d6;box-shadow:inset 0 0 0 3px #f5c46a}
+.comp.wig{animation:wig .4s}
+@keyframes wig{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.tape{position:absolute;top:-6px;left:8px;display:flex;align-items:center;gap:4px;max-width:calc(100% - 10px);border:0;background:var(--t);padding:5px 12px;min-height:32px;font:600 15px/1.1 'Klee One',cursive;cursor:pointer;transform:rotate(-2deg);clip-path:polygon(3% 0,97% 5%,100% 50%,97% 100%,2% 95%,0 50%)}
+.tape span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tape svg{width:15px;height:15px;flex:none}
+.slots{display:flex;flex-wrap:wrap;gap:2px;align-content:flex-start}
+.item{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:12px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;transition:transform .15s,background .15s}
+.item svg{width:46px;height:46px;pointer-events:none}
+.item.sel{background:rgba(245,196,106,.4);transform:translateY(-3px)}
+.item.lifted{opacity:.2}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:none}
+.ghost svg{width:56px;height:56px}
+.shelf{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;min-height:76px;padding:10px;border-radius:20px;background:#f5e1cb;box-shadow:inset 0 -5px 0 #e8cdb1,0 6px 14px rgba(130,90,70,.12)}
+.shelf.target{box-shadow:inset 0 0 0 3px #f5c46a}
+.lid{position:absolute;inset:-4px;border-radius:26px;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(-120%);transition:transform .9s cubic-bezier(.3,1.25,.5,1),opacity .3s;background:linear-gradient(90deg,transparent 45%,#fff0bd 45% 55%,transparent 55%),linear-gradient(transparent 44%,#fff0bd 44% 56%,transparent 56%),radial-gradient(circle,#f8c3cd 2px,transparent 2.5px) 0 0/18px 18px,#f2a6b4;box-shadow:inset 0 -6px 0 #e18c9d,0 12px 22px rgba(130,70,85,.2)}
+#box.done .lid{opacity:1;transform:none}
+.lid svg{width:96px;height:64px}
+#packed{display:none;flex-direction:column;align-items:center;gap:6px;text-align:center;background:rgba(255,250,242,.9);border-radius:20px;padding:12px}
+#packed svg{width:64px;height:50px}
+#packed .row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.packing #packed{display:flex}.packing .shelf{display:none}
+.mini{border:0;border-radius:999px;background:var(--btn);font-weight:700;padding:10px 18px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 #e0998a}
+.mini.alt{background:#fbe7a1;box-shadow:0 3px 0 #e9cf74}
+#sheet{position:absolute;left:0;right:0;bottom:0;z-index:60;background:var(--cream);border-radius:26px 26px 0 0;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(74,63,69,.18);transform:translateY(105%);transition:transform .35s cubic-bezier(.3,1,.4,1);display:flex;flex-direction:column;gap:12px}
+#sheet.on{transform:none}
+#sheet h3{margin:0;font-size:20px}
+#scrim{position:absolute;inset:0;z-index:55;background:rgba(74,63,69,.25);opacity:0;pointer-events:none;transition:opacity .3s}
+#scrim.on{opacity:1;pointer-events:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;border-radius:10px;background:#f3e6de;font:600 16px 'Klee One',cursive;padding:8px 12px;min-height:44px;cursor:pointer}
+.chip.on{background:var(--t);box-shadow:inset 0 0 0 2px var(--ink)}
+#custom{width:100%;font:600 16px 'Klee One',cursive;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line);cursor:pointer}
+.sw.on{box-shadow:0 0 0 3px var(--ink)}
+</style>
+<section id="s-bento" class="screen" aria-label="El racó">
+  <svg class="scene" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id="ging" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#fff5ee"/><rect width="14" height="28" fill="#f6cbd3" opacity=".45"/><rect width="28" height="14" fill="#f6cbd3" opacity=".45"/></pattern>
+      <radialGradient id="vig" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#e9b9a8" stop-opacity=".35"/></radialGradient>
+    </defs>
+    <rect width="400" height="800" fill="url(#ging)"/><rect width="400" height="800" fill="url(#vig)"/>
+  </svg>
+  <div>
+    <h2>Prepara un bento</h2>
+    <p class="lede">Arrossega o toca les coses per posar-les a la capsa. Toca una etiqueta per canviar-la.</p>
+  </div>
+  <div class="boxwrap">
+    <div id="box">
+      <div class="comp" data-c="0" tabindex="0"><button class="tape" data-c="0"></button><div class="slots"></div></div>
+      <div class="comp" data-c="1" tabindex="0"><button class="tape" data-c="1"></button><div class="slots"></div></div>
+      <div class="comp" data-c="2" tabindex="0"><button class="tape" data-c="2"></button><div class="slots"></div></div>
+      <div class="comp" data-c="3" tabindex="0"><button class="tape" data-c="3"></button><div class="slots"></div></div>
+      <div class="lid" aria-hidden="true"><svg viewBox="0 0 96 64"><path d="M48 32C34 14 14 14 16 28c2 12 20 8 32 4Z" fill="#fff0bd" stroke="#ecd38a" stroke-width="2"/><path d="M48 32c14-18 34-18 32-4-2 12-20 8-32 4Z" fill="#fff0bd" stroke="#ecd38a" stroke-width="2"/><path d="M44 34l-10 24 8-4 4 8 2-28M52 34l10 24-8-4-4 8-2-28" fill="#fff0bd" stroke="#ecd38a" stroke-width="2"/><circle cx="48" cy="32" r="7" fill="#fbe39a" stroke="#ecd38a" stroke-width="2"/></svg></div>
+    </div>
+  </div>
+  <div id="tray" class="shelf" aria-label="Coses per guardar"></div>
+  <div id="packed" aria-live="polite">
+    <svg viewBox="0 0 64 50" aria-hidden="true"><use href="#pip"/></svg>
+    <p><strong>Tot a lloc.</strong> Ben endreçat.</p>
+    <div class="row"><button class="mini alt" id="again">Un altre</button><button class="mini" data-go="sleep">A dormir</button></div>
+  </div>
+  <div class="grow"></div>
+  <div class="foot"><button class="link" data-go="sleep">Ja vull anar a dormir →</button></div>
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+    <h3 id="sheet-h">Etiqueta aquest compartiment</h3>
+    <div class="chips" id="chips"></div>
+    <input id="custom" type="text" maxlength="18" placeholder="O escriu la teva etiqueta" autocomplete="off">
+    <div class="swatches" id="swatches" aria-label="Color de la cinta"></div>
+    <button class="btn" id="sheet-done">Fet</button>
+  </div>
+</section>
+
+<!-- ============ SLEEP ============ -->
+<style>
+#s-sleep{color:var(--night)}
+#s-sleep .lede{color:#bdb5dc}
+.orbwrap{flex:1;display:grid;place-items:center;grid-template-rows:1fr auto;min-height:240px}
+.orbcell{display:grid;place-items:center;width:100%}
+.orbcell>*{grid-area:1/1}
+.moon{position:relative;width:min(60vw,240px);aspect-ratio:1;transform:scale(.58);transition:transform 6s ease-in-out,opacity 2s}
+.moon.in{transform:scale(1);transition-duration:4s,2s}
+.moon.rest{transform:scale(.5);opacity:.55}
+.glow{position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(circle,rgba(253,243,214,.38),rgba(253,243,214,.1) 45%,transparent 68%);opacity:.45;transition:opacity 6s ease-in-out}
+.moon.in .glow{opacity:1;transition-duration:4s}
+.disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 38%,rgba(214,192,140,.55) 0 8%,transparent 9%),radial-gradient(circle at 63% 64%,rgba(214,192,140,.5) 0 10%,transparent 11%),radial-gradient(circle at 60% 27%,rgba(214,192,140,.4) 0 5%,transparent 6%),radial-gradient(circle at 36% 72%,rgba(214,192,140,.35) 0 4%,transparent 5%),radial-gradient(circle at 38% 34%,#fffbef,#fbefcf 60%,#ecd9a8)}
+.talk{display:grid;place-items:center;min-height:64px;width:100%}
+.talk>*{grid-area:1/1}
+#cue{font-size:21px;text-align:center;color:#f3efff;transition:opacity .6s;background:rgba(27,28,58,.55);border-radius:999px;padding:4px 16px}
+#cue:empty{display:none}
+.word{font:600 clamp(32px,9vw,44px)/1.1 'Klee One',cursive;text-align:center;color:#fff8e6;text-shadow:0 2px 12px rgba(20,20,45,.8);opacity:0;transition:opacity .8s;padding:0 12px}
+.word.show{opacity:1}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tog,.ctl select{font:inherit;font-size:16px;color:var(--night);background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.22);border-radius:999px;padding:9px 14px;min-height:44px;cursor:pointer}
+.ctl select option{color:#222}
+.tog[aria-pressed=true]{background:rgba(253,243,214,.16);border-color:#fdf3d6}
+.hint{font-size:14px;color:#a9a1cc;text-align:center;min-height:21px}
+.btn.pale{color:var(--ink);background:#fdf3d6;box-shadow:0 4px 0 #c6b68b}
+#s-sleep .link{color:var(--night);text-decoration-color:#8d82bf}
+.fly circle{animation:fly 7s ease-in-out infinite alternate}
+.fly circle:nth-child(2n){animation-duration:9s;animation-delay:-3s}
+.fly circle:nth-child(3n){animation-duration:11s;animation-delay:-6s}
+@keyframes fly{50%{opacity:.25}to{transform:translate(18px,-26px);opacity:.9}}
+#dim{position:fixed;inset:0;z-index:80;background:#04050b;opacity:0;pointer-events:none;transition:opacity 2.5s;display:grid;place-items:end center;padding-bottom:40px;color:#2c2e40;font-size:14px}
+#dim.on{opacity:.95;pointer-events:auto}
+</style>
+<section id="s-sleep" class="screen" aria-label="A dormir">
+  <img class="scene photo" src="night.webp" alt="" aria-hidden="true">
+  <svg class="scene" viewBox="0 0 941 1672" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><radialGradient id="ff"><stop offset="0" stop-color="#fffbc8"/><stop offset=".25" stop-color="#f6ee9c" stop-opacity=".8"/><stop offset="1" stop-color="#f6ee9c" stop-opacity="0"/></radialGradient></defs>
+    <g class="fly"><circle cx="120" cy="1340" r="14" fill="url(#ff)"/><circle cx="330" cy="1260" r="12" fill="url(#ff)"/><circle cx="540" cy="1380" r="14" fill="url(#ff)"/><circle cx="700" cy="1300" r="12" fill="url(#ff)"/><circle cx="860" cy="1420" r="14" fill="url(#ff)"/><circle cx="440" cy="1500" r="12" fill="url(#ff)"/><circle cx="250" cy="1180" r="10" fill="url(#ff)"/></g>
+  </svg>
+  <div>
+    <h2>Hora de descansar</h2>
+    <p class="lede" id="sl-sub">Estira't i prem Comença. Respira amb la lluna: creix quan agafes aire i s'encongeix quan el deixes anar. Tot s'apaga sol.</p>
+  </div>
+  <div class="orbwrap">
+    <div class="orbcell"><div class="moon" id="orb" aria-hidden="true"><div class="glow"></div><div class="disc"></div></div></div>
+    <div class="talk"><p id="cue" aria-live="polite"></p><p class="word" id="word" aria-live="polite"></p></div>
+  </div>
+  <div class="ctl">
+    <button class="tog" id="t-music" aria-pressed="true">Música</button>
+    <select id="mins" aria-label="S'apaga al cap de"><option value="10">10 min</option><option value="15" selected>15 min</option><option value="20">20 min</option></select>
+  </div>
+  <p class="hint" id="hint">El so s'atura si es bloqueja la pantalla. Deixa-la encesa i enfosqueix-la des d'aquí.</p>
+  <div class="foot">
+    <button class="btn pale" id="sl-start">Comença</button>
+    <button class="link" id="sl-skip" hidden>Canvia a les paraules</button>
+    <button class="link" id="sl-dim" hidden>Enfosqueix la pantalla</button>
+  </div>
+</section>
+</div>
+<div id="dim" role="button" aria-label="Toca per despertar la pantalla">Toca per despertar</div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+
+const CATS={rice:{t:'Arròs i ou',k:['onigiri','maki','tamago']},fruit:{t:'Fruita',k:['strawberry','mandarin','grapes']},sweets:{t:'Llaminadures',k:['mochi','cookie','dango']},toys:{t:'Joguines',k:['block','ball','duck']},veg:{t:'Verdures',k:['broccoli','tomato','edamame']}};
+const KNAME={onigiri:'onigiri',maki:'maki',tamago:'truita japonesa',strawberry:'maduixa',mandarin:'mandarina',grapes:'raïm',mochi:'mochi',cookie:'galeta',dango:'dango',block:'cub de joguina',ball:'pilota',duck:'aneguet',broccoli:'bròquil',tomato:'tomàquet',edamame:'edamame'};
+const KCAT={};for(const c in CATS)for(const k of CATS[c].k)KCAT[k]=c;
+const TAPES=['#f7c5d0','#bfe8d4','#fbe7a1','#d9cdf2','#bfe0f5','#ffd3b5'];
+const LABELS=[...Object.entries(CATS).map(([c,v])=>({t:v.t,c})),{t:'Coses petites',c:null},{t:'Tresors',c:null},{t:'De tot',c:null}];
+const CAP=[6,3,3,4];
+const WORDS=['tassa','guineu','bicicleta','fanalet','còdol','núvol','tetera','prat','botó','mussol','ploma','far','manta','cargol','hort','veler','manyopla','pinya','llibreta','conill','espelma','pont','gla','paraigua','carretó','petxina','bufanda','pot de mel','molí','bassal','marieta','violí','reixa del jardí','vaixell de paper','eriçó','forn de pa','botes d\'aigua','gira-sol','brúixola','hamaca'];
+
+let S, nid=1, sel=null, editing=null, drag=null;
+
+/* ---------- audio: soft pad and a little "tock" ---------- */
+let AC=null, pad=null;
+const ensureAudio=()=>{try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){AC=null}};
+const tock=()=>{if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(700,t);o.frequency.exponentialRampToValueAtTime(380,t+.12);g.gain.setValueAtTime(.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.3)};
+const CHORDS=[[87.31,130.81,174.61,220,261.63,329.63],[73.42,110,174.61,220,261.63,349.23],[65.41,98,164.81,196,246.94,329.63],[55,110,164.81,196,261.63,329.63]];
+function startPad(){
+  if(!AC)return;
+  if(pad){pad.m.gain.setTargetAtTime(.4,AC.currentTime,2);return}
+  const m=AC.createGain();m.gain.value=0;m.connect(AC.destination);
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=650;lp.Q.value=.3;lp.connect(m);
+  const os=CHORDS[0].map((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=i<2?'sine':'triangle';o.frequency.value=f;o.detune.value=(i%2?4:-4);g.gain.value=i<2?.09:.045;o.connect(g).connect(lp);o.start();
+    const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=.05+i*.017;lg.gain.value=.02;l.connect(lg).connect(g.gain);l.start();return o});
+  let ci=0;const iv=setInterval(()=>{ci=(ci+1)%CHORDS.length;os.forEach((o,i)=>o.frequency.setTargetAtTime(CHORDS[ci][i],AC.currentTime,2.5))},14000);
+  pad={m,os,iv};m.gain.setTargetAtTime(.4,AC.currentTime,2.5);
+}
+const fadePad=sec=>{if(pad&&AC)pad.m.gain.setTargetAtTime(0,AC.currentTime,sec/4)};
+
+/* ---------- navigation ---------- */
+function go(name){
+  if(S.screen==='sleep'&&name!=='sleep')stopSleep();
+  S.screen=name;
+  $$('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+name));
+  $('#steps').classList.toggle('hide',name==='home');
+  $$('#steps button').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
+  document.body.classList.toggle('night',name==='sleep');
+  if(name==='park')setTimeout(()=>$('#worry').focus({preventScroll:true}),500);
+}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){ensureAudio();go(g.dataset.go)}});
+
+/* ---------- park it ---------- */
+const SLIPC=['#fffaf2','#fde3ea','#e6f4ec','#fdf1cc','#ece6fa'];
+function renderJar(){
+  const n=S.parked.length;
+  $('#slips').innerHTML=S.parked.map((_,i)=>{const r=Math.floor(i/4),c=i%4,x=22+c*19+(r%2)*8,y=128-r*9,a=((i*37)%30)-15;return `<rect x="${x}" y="${y}" width="18" height="11" rx="2" fill="${SLIPC[i%5]}" stroke="#e2cfc7" stroke-width="1" transform="rotate(${a} ${x+9} ${y+5})"/>`}).join('');
+  $('#jarcount').textContent=n?`${n} ${n>1?'coses esperen':'cosa espera'} fins demà. Aquesta nit no cal fer-hi res.`:'El pot és buit';
+  $('#jar-open').hidden=!n;
+  $('#park-next').textContent=n?'Ja està tot →':'Res més per avui →';
+  $('#home-jar').textContent=n?`Pot de demà: ${n} ${n>1?'coses guardades':'cosa guardada'}`:'Guarda-ho · prepara un bento · respira';
+}
+$('#tuck').addEventListener('click',()=>{
+  const ta=$('#worry'),v=ta.value.trim();
+  if(!v){ta.focus();return}
+  S.parked.push(v);store.set('raco.parked',S.parked);ta.value='';
+  const a=$('.paper').getBoundingClientRect(),b=$('#jar').getBoundingClientRect();
+  const s=document.createElement('div');s.className='slip';
+  const x0=a.left+a.width/2-32,y0=a.top+a.height/2-20;s.style.left=x0+'px';s.style.top=y0+'px';document.body.append(s);
+  const dx=b.left+b.width/2-32-x0,dy=b.top+b.height*.62-20-y0;
+  const an=s.animate([{transform:'none'},{transform:`translate(${dx*.6}px,${dy*.4-50}px) rotate(-18deg) scale(.7)`,offset:.55},{transform:`translate(${dx}px,${dy}px) rotate(10deg) scale(.3)`,opacity:.6}],{duration:RM?1:1100,easing:'cubic-bezier(.5,0,.3,1)'});
+  an.onfinish=()=>{s.remove();renderJar();tock()};
+});
+
+const closeNotes=()=>{$('#notes').classList.remove('on');$('#nscrim').classList.remove('on');$('#jar-empty').textContent='Buida el pot'};
+$('#jar-open').addEventListener('click',()=>{$('#notelist').innerHTML=S.parked.map(t=>`<li>${esc(t)}</li>`).join('');$('#notes').classList.add('on');$('#nscrim').classList.add('on')});
+$('#jar-close').addEventListener('click',closeNotes);$('#nscrim').addEventListener('click',closeNotes);
+$('#jar-empty').addEventListener('click',e=>{const b=e.currentTarget;if(b.textContent==='Buida el pot'){b.textContent='Segur? Toca per buidar';return}S.parked=[];store.set('raco.parked',[]);closeNotes();renderJar()});
+
+/* ---------- bento ---------- */
+function newBox(first){
+  S.items=[];S.closed=false;
+  const cats=Object.keys(CATS);
+  S.labels.forEach(L=>{const c=L.c||pick(cats);for(let n=0;n<3;n++)S.items.push({id:nid++,k:pick(CATS[c].k),p:'tray'})});
+  shuffle(S.items);
+  if(first){let a=0,b=0;for(const x of S.items){if(KCAT[x.k]===S.labels[0].c&&a<2){x.p=0;a++}else if(KCAT[x.k]===S.labels[1].c&&b<1){x.p=1;b++}}}
+  $('#box').classList.remove('done');$('#s-bento').classList.remove('packing');
+  renderBento();
+}
+const itemHTML=x=>`<div class="item${sel===x.id?' sel':''}" data-id="${x.id}" role="button" tabindex="0" aria-label="${KNAME[x.k]}"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="45" rx="14" ry="2.5" fill="#4a3f45" opacity=".12"/><use href="#k-${x.k}"/></svg></div>`;
+function tidy(i,its){
+  if(its.length<2)return false;const L=S.labels[i];
+  return L.c?its.every(x=>KCAT[x.k]===L.c):its.every(x=>KCAT[x.k]===KCAT[its[0].k]);
+}
+function renderBento(){
+  $$('.comp').forEach((comp,i)=>{
+    const L=S.labels[i],its=S.items.filter(x=>x.p===i),t=comp.querySelector('.tape');
+    t.style.setProperty('--t',L.col);
+    t.innerHTML=`<span>${esc(L.t)}</span>${tidy(i,its)?'<svg aria-label="endreçat"><use href="#star"/></svg>':''}`;
+    t.setAttribute('aria-label',`Etiqueta: ${L.t}. Toca per canviar-la`);
+    comp.querySelector('.slots').innerHTML=its.map(itemHTML).join('');
+    comp.classList.toggle('target',sel!==null&&S.items.find(x=>x.id===sel)?.p!==i);
+  });
+  const tray=S.items.filter(x=>x.p==='tray');
+  $('#tray').innerHTML=tray.map(itemHTML).join('');
+  $('#tray').classList.toggle('target',sel!==null&&S.items.find(x=>x.id===sel)?.p!=='tray');
+  if(!tray.length&&S.items.length&&!S.closed){
+    S.closed=true;sel=null;
+    setTimeout(()=>{$('#box').classList.add('done');$('#s-bento').classList.add('packing');tock()},350);
+  }
+}
+function place(id,dest){
+  const x=S.items.find(i=>i.id===id);if(!x||S.closed)return;
+  sel=null;
+  if(x.p===dest){renderBento();return}
+  if(dest!=='tray'&&S.items.filter(i=>i.p===dest).length>=CAP[dest]){const c=$$('.comp')[dest];c.classList.remove('wig');void c.offsetWidth;c.classList.add('wig');renderBento();return}
+  x.p=dest;tock();renderBento();
+}
+const bento=$('#s-bento');
+bento.addEventListener('pointerdown',e=>{
+  ensureAudio();
+  const it=e.target.closest('.item');if(!it||S.closed)return;
+  drag={id:+it.dataset.id,el:it,x0:e.clientX,y0:e.clientY,moved:false,g:null};
+  try{it.setPointerCapture(e.pointerId)}catch(_){}
+});
+bento.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<7)return;drag.moved=true;drag.g=drag.el.cloneNode(true);drag.g.className='ghost';document.body.append(drag.g);drag.el.classList.add('lifted')}
+  drag.g.style.transform=`translate(${e.clientX-28}px,${e.clientY-34}px) rotate(-6deg)`;
+  const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest('.comp');
+  $$('.comp').forEach(x=>x.classList.toggle('over',x===c));
+});
+const endDrag=e=>{
+  if(!drag)return;const d=drag;drag=null;
+  $$('.comp').forEach(x=>x.classList.remove('over'));
+  if(d.moved){
+    d.g.remove();
+    const el=e.type==='pointercancel'?null:document.elementFromPoint(e.clientX,e.clientY);
+    const c=el&&el.closest('.comp');
+    if(c)place(d.id,+c.dataset.c);else if(el&&el.closest('#tray'))place(d.id,'tray');else{sel=null;renderBento()}
+  }else{sel=sel===d.id?null:d.id;renderBento()}
+};
+bento.addEventListener('pointerup',endDrag);bento.addEventListener('pointercancel',endDrag);
+bento.addEventListener('click',e=>{
+  const tape=e.target.closest('.tape');if(tape){openSheet(+tape.dataset.c);return}
+  if(e.target.closest('.item')||sel===null)return;
+  const c=e.target.closest('.comp');if(c){place(sel,+c.dataset.c);return}
+  if(e.target.closest('#tray'))place(sel,'tray');
+});
+bento.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'&&e.key!==' ')return;
+  const it=e.target.closest('.item');
+  if(it){e.preventDefault();sel=sel===+it.dataset.id?null:+it.dataset.id;renderBento();bento.querySelector(`[data-id="${it.dataset.id}"]`)?.focus();return}
+  const c=e.target.closest('.comp');if(c&&sel!==null&&e.target===c){e.preventDefault();place(sel,+c.dataset.c)}
+});
+$('#again').addEventListener('click',()=>newBox(false));
+
+/* label sheet */
+function renderSheet(){
+  store.set('raco.labels',S.labels);
+  const L=S.labels[editing];
+  $('#sheet').style.setProperty('--t',L.col);
+  $('#chips').innerHTML=LABELS.map((x,j)=>`<button class="chip${x.t===L.t?' on':''}" data-j="${j}">${esc(x.t)}</button>`).join('');
+  $('#swatches').innerHTML=TAPES.map(c=>`<button class="sw${c===L.col?' on':''}" data-col="${c}" style="background:${c}" aria-label="Color de la cinta"></button>`).join('');
+}
+function openSheet(i){editing=i;sel=null;$('#custom').value=LABELS.some(x=>x.t===S.labels[i].t)?'':S.labels[i].t;renderSheet();$('#sheet').classList.add('on');$('#scrim').classList.add('on');renderBento()}
+const closeSheet=()=>{$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');editing=null;renderBento()};
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const x=LABELS[+b.dataset.j];Object.assign(S.labels[editing],{t:x.t,c:x.c});$('#custom').value='';renderSheet();renderBento()});
+$('#swatches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;S.labels[editing].col=b.dataset.col;renderSheet();renderBento()});
+$('#custom').addEventListener('input',e=>{const v=e.target.value.trim();if(!v)return;Object.assign(S.labels[editing],{t:v,c:null});renderSheet();renderBento()});
+$('#sheet-done').addEventListener('click',closeSheet);$('#scrim').addEventListener('click',closeSheet);
+
+/* ---------- sleep ---------- */
+let phase='idle',T=null,endAt=0,lastWords=[],voices=[],musicOn=true;
+const HINT=$('#hint').textContent;
+const loadVoices=()=>{try{voices=speechSynthesis.getVoices()}catch(_){voices=[]}};
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+const caVoice=()=>voices.find(v=>v.lang.replace('_','-').toLowerCase().startsWith('ca'));
+const say=w=>{if(!('speechSynthesis' in window))return;const v=caVoice();if(!v)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang='ca-ES';u.voice=v;u.rate=.72;u.pitch=.9;u.volume=.7;speechSynthesis.speak(u)}catch(_){}};
+const cue=t=>{$('#cue').textContent=t};
+const breathPad=inh=>{if(pad&&AC&&musicOn)pad.m.gain.setTargetAtTime(inh?.5:.2,AC.currentTime,inh?1.1:1.8)};
+const timeUp=()=>{if(Date.now()>=endAt){goodnight();return true}return false};
+function breathe(){
+  if(phase!=='breathe'||timeUp())return;
+  $('#orb').classList.add('in');cue('Agafa aire…');breathPad(true);
+  T=setTimeout(()=>{$('#orb').classList.remove('in');cue('…i deixa\'l anar a poc a poc');breathPad(false);
+    T=setTimeout(breathe,6000)},4000);
+}
+function startBreathing(){
+  clearTimeout(T);phase='breathe';try{speechSynthesis.cancel()}catch(_){}
+  $('#word').classList.remove('show');$('#orb').className='moon';$('#hint').textContent=HINT;
+  $('#sl-skip').textContent='Canvia a les paraules';breathe();
+}
+function startWords(){
+  clearTimeout(T);phase='words';cue('');
+  $('#orb').className='moon rest';if(pad&&AC&&musicOn)pad.m.gain.setTargetAtTime(.32,AC.currentTime,2);
+  $('#hint').textContent=caVoice()?'Imagina cada cosa un moment i deixa-la passar.':'Imagina cada cosa un moment i deixa-la passar. (Aquest dispositiu no té veu en català.)';
+  $('#sl-skip').textContent='Torna a la respiració';nextWord();
+}
+function nextWord(){
+  if(phase!=='words'||timeUp())return;
+  let w;do{w=pick(WORDS)}while(lastWords.includes(w));
+  lastWords=[w,...lastWords].slice(0,12);
+  const el=$('#word');el.classList.remove('show');
+  T=setTimeout(()=>{el.textContent=w;el.classList.add('show');say(w);T=setTimeout(nextWord,8500)},900);
+}
+function goodnight(){
+  phase='end';clearTimeout(T);fadePad(40);
+  $('#orb').className='moon rest';$('#word').classList.remove('show');cue('Bona nit.');
+  $('#sl-skip').hidden=true;
+  setTimeout(()=>$('#dim').classList.add('on'),2500);
+}
+function stopSleep(){
+  phase='idle';clearTimeout(T);fadePad(3);try{speechSynthesis.cancel()}catch(_){}
+  $('#orb').className='moon';$('#word').classList.remove('show');cue('');$('#hint').textContent=HINT;
+  $('#sl-start').hidden=false;$('#sl-skip').hidden=true;$('#sl-dim').hidden=true;
+}
+$('#sl-start').addEventListener('click',()=>{
+  ensureAudio();if(musicOn)startPad();say(' ');
+  endAt=Date.now()+(+$('#mins').value)*60000;
+  $('#sl-start').hidden=true;$('#sl-skip').hidden=false;$('#sl-dim').hidden=false;
+  startBreathing();
+});
+$('#sl-skip').addEventListener('click',()=>phase==='words'?startBreathing():startWords());
+$('#sl-dim').addEventListener('click',()=>$('#dim').classList.add('on'));
+$('#dim').addEventListener('click',()=>$('#dim').classList.remove('on'));
+$('#t-music').addEventListener('click',e=>{musicOn=!musicOn;e.currentTarget.setAttribute('aria-pressed',musicOn);ensureAudio();if(musicOn&&phase!=='idle'&&phase!=='end')startPad();else fadePad(2)});
+$('#mins').addEventListener('change',()=>{if(phase==='breathe'||phase==='words')endAt=Date.now()+(+$('#mins').value)*60000});
+
+
+/* ---------- boot ---------- */
+function start(d){
+  S=d&&d.S&&d.S.v===2?d.S:{screen:'home',parked:[],items:[],closed:false,v:2,labels:[{t:'Arròs i ou',c:'rice',col:TAPES[2]},{t:'Fruita',c:'fruit',col:TAPES[0]},{t:'Llaminadures',c:'sweets',col:TAPES[3]},{t:'Joguines',c:'toys',col:TAPES[1]}]};
+  nid=(d&&d.nid)||1;
+  S.parked=store.get('raco.parked',S.parked);
+  {const L=store.get('raco.labels',null);if(Array.isArray(L)&&L.length===4)S.labels=L}
+  if(!S.items.length)newBox(true);else{S.closed=false;renderBento()}
+  renderJar();
+  const scr=S.screen;S.screen='home';go(scr);
+  window.claude?.hot?.snapshot?.(()=>({S,nid}));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+}
+</script>
+</body>
