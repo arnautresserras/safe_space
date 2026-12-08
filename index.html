@@ -133,7 +133,13 @@ body.night #steps button.on{background:rgba(255,255,255,.18);color:#fff}
 #notes.on{transform:none}
 #notes h3{margin:0;font-size:20px}
 #notelist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-#notelist li{font:600 17px/1.4 'Klee One',cursive;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 2px 0 var(--line);overflow-wrap:anywhere}
+#notelist li{display:flex;align-items:center;gap:10px;font:600 17px/1.4 'Klee One',cursive;background:#fff;border-radius:10px;padding:6px 6px 6px 12px;box-shadow:0 2px 0 var(--line);transition:opacity .25s,transform .25s}
+#notelist li span{flex:1;overflow-wrap:anywhere;padding:4px 0}
+#notelist li.gone{opacity:0;transform:translateX(24px)}
+.rm{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:#e6f4ec;display:grid;place-items:center;cursor:pointer}
+.rm svg{width:20px;height:20px}
+.rm:active{background:#bfe8d4}
+#jar-undo{margin-right:auto;font-size:15px}
 #notes .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #notes .mini{border:0;border-radius:999px;background:var(--btn);font-weight:700;padding:10px 18px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 #e0998a}
 #notes .mini.alt{background:#fbe7a1;box-shadow:0 3px 0 #e9cf74}
@@ -163,7 +169,7 @@ body.night #steps button.on{background:rgba(255,255,255,.18);color:#fff}
   <div id="notes" role="dialog" aria-modal="true" aria-labelledby="notes-h">
     <h3 id="notes-h">Al pot de demà</h3>
     <ul id="notelist"></ul>
-    <div class="row"><button class="mini alt" id="jar-empty">Buida el pot</button><button class="mini" id="jar-close">Tanca</button></div>
+    <div class="row"><button class="link" id="jar-undo" hidden>Desfés</button><button class="mini alt" id="jar-empty">Buida el pot</button><button class="mini" id="jar-close">Tanca</button></div>
   </div>
   <div class="grow"></div>
   <div class="foot">
@@ -388,8 +394,18 @@ $('#tuck').addEventListener('click',()=>{
   an.onfinish=()=>{s.remove();renderJar();tock()};
 });
 
-const closeNotes=()=>{$('#notes').classList.remove('on');$('#nscrim').classList.remove('on');$('#jar-empty').textContent='Buida el pot'};
-$('#jar-open').addEventListener('click',()=>{$('#notelist').innerHTML=S.parked.map(t=>`<li>${esc(t)}</li>`).join('');$('#notes').classList.add('on');$('#nscrim').classList.add('on')});
+const closeNotes=()=>{showUndo(false);lastGone=null;$('#notes').classList.remove('on');$('#nscrim').classList.remove('on');$('#jar-empty').textContent='Buida el pot'};
+const CHECK='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#4a3f45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let lastGone=null,undoT=null;
+const renderNotes=()=>{$('#notelist').innerHTML=S.parked.map((t,i)=>`<li><span>${esc(t)}</span><button class="rm" data-i="${i}" aria-label="Treu-ho del pot">${CHECK}</button></li>`).join('');$('#jar-empty').hidden=!S.parked.length};
+const showUndo=on=>{clearTimeout(undoT);$('#jar-undo').hidden=!on;if(on)undoT=setTimeout(()=>{$('#jar-undo').hidden=true;lastGone=null},5000)};
+$('#jar-open').addEventListener('click',()=>{renderNotes();showUndo(false);$('#notes').classList.add('on');$('#nscrim').classList.add('on')});
+$('#notelist').addEventListener('click',e=>{
+  const b=e.target.closest('.rm');if(!b)return;const i=+b.dataset.i;
+  b.closest('li').classList.add('gone');
+  setTimeout(()=>{lastGone={i,t:S.parked[i]};S.parked.splice(i,1);store.set('raco.parked',S.parked);renderNotes();renderJar();showUndo(true)},RM?0:220);
+});
+$('#jar-undo').addEventListener('click',()=>{if(!lastGone)return;S.parked.splice(Math.min(lastGone.i,S.parked.length),0,lastGone.t);store.set('raco.parked',S.parked);lastGone=null;renderNotes();renderJar();showUndo(false)});
 $('#jar-close').addEventListener('click',closeNotes);$('#nscrim').addEventListener('click',closeNotes);
 $('#jar-empty').addEventListener('click',e=>{const b=e.currentTarget;if(b.textContent==='Buida el pot'){b.textContent='Segur? Toca per buidar';return}S.parked=[];store.set('raco.parked',[]);closeNotes();renderJar()});
 
