@@ -1,5 +1,5 @@
 // Bump VERSION whenever you change any file, so phones pick up the new version.
-const VERSION = 'raco-v1';
+const VERSION = 'raco-v2';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'home.webp', 'dusk.webp', 'night.webp',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

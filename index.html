@@ -27,6 +27,9 @@
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
+html{height:100lvh;background:#a6d197;transition:background-color .8s}
+body{min-height:100lvh}
+html.s-park{background:#7fae7a}html.s-bento{background:#fff5ee}html.s-sleep{background:#2f5559}
 body{background:linear-gradient(#7aa2e0,#c9b6e3 45%,#f4c6a8 60%,#8fbf6a 75%,#7fb35c);color:var(--ink);font:16px/1.5 'Zen Maru Gothic',system-ui,sans-serif;overflow:hidden;transition:background 1.2s;-webkit-tap-highlight-color:transparent}
 body.night{background:linear-gradient(#22223f,#3a2f5c 40%,#2f3f6a 60%,#2f5559)}
 h1,h2,p{margin:0}
@@ -36,7 +39,7 @@ button{font:inherit;color:inherit}
 </head>
 <body>
 <style>
-#app{position:relative;height:100%;max-width:520px;margin:0 auto;overflow:hidden}
+#app{position:fixed;top:0;bottom:0;left:0;right:0;height:100lvh;max-width:520px;margin:0 auto;overflow:hidden}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;padding:calc(68px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
 .screen.on{opacity:1;visibility:visible;transition:opacity .8s}
 .scene{position:absolute;inset:0;width:100%;height:100%;z-index:0}
@@ -358,6 +361,7 @@ function go(name){
   $('#steps').classList.toggle('hide',name==='home');
   $$('#steps button').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
   document.body.classList.toggle('night',name==='sleep');
+  document.documentElement.className='s-'+name;
   if(name==='park')setTimeout(()=>$('#worry').focus({preventScroll:true}),500);
 }
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){ensureAudio();go(g.dataset.go)}});
